@@ -1,19 +1,27 @@
 # Forum Session Keeper (Python)
 
-Small Python utility that logs into a Discourse-style forum and keeps a valid authenticated session alive using periodic requests.
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Status](https://img.shields.io/badge/status-active-success.svg)](#)
 
-## Why this project
+A compact Python tool that logs in to a Discourse-style forum and keeps an authenticated session alive with periodic keep-alive requests.
 
-This project demonstrates how a short automation script can maintain login state by reusing cookies, CSRF token flow, and timed keep-alive requests.
+## Overview
+
+This project demonstrates how a small script can maintain login state by reusing:
+
+- session cookies
+- CSRF token flow
+- timed keep-alive requests
 
 ## Features
 
-- Session-based login flow
 - CSRF token retrieval before authentication
+- Session-based login flow
 - Stable request headers for compatibility
 - Keep-alive loop with random jitter
 - Optional strict TLS verification
-- No hardcoded credentials required
+- Credentials via environment variables or prompt (no hardcoded secrets)
 
 ## Requirements
 
@@ -21,33 +29,41 @@ This project demonstrates how a short automation script can maintain login state
 - `requests`
 - `urllib3`
 
-## Installation
+## Quick Start
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Usage
+Windows (PowerShell):
 
-Set environment variables (recommended):
-
-```bash
-set FORUM_USERNAME=your_username
-set FORUM_PASSWORD=your_password
-set FORUM_VERIFY_TLS=0
-```
-
-Then run:
-
-```bash
+```powershell
+$env:FORUM_USERNAME="your_username"
+$env:FORUM_PASSWORD="your_password"
+$env:FORUM_VERIFY_TLS="0"
 python main.py
 ```
 
+Windows (CMD):
+
+```bat
+set FORUM_USERNAME=your_username
+set FORUM_PASSWORD=your_password
+set FORUM_VERIFY_TLS=0
+python main.py
+```
+
+## Configuration
+
+- `FORUM_USERNAME`: account username
+- `FORUM_PASSWORD`: account password
+- `FORUM_VERIFY_TLS`: `0` (compatibility mode) or `1` (strict TLS)
+
 ## Security Notes
 
-- Use this script only on systems and accounts you own or are explicitly authorized to test.
-- Default TLS mode is compatibility-first (`FORUM_VERIFY_TLS=0`) to match environments with certificate issues.
-- For stronger security, set `FORUM_VERIFY_TLS=1`.
+- Use only on systems/accounts you own or are explicitly authorized to test.
+- Default TLS mode is compatibility-first (`FORUM_VERIFY_TLS=0`) for environments with certificate-chain issues.
+- For stronger transport security, use `FORUM_VERIFY_TLS=1`.
 
 ## Disclaimer
 
@@ -55,4 +71,4 @@ This repository is for education, automation, and authorized testing only. Do no
 
 ## License
 
-MIT (see LICENSE file)
+MIT — see [LICENSE](LICENSE).
