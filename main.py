@@ -115,6 +115,15 @@ def keep_alive(session: requests.Session, relogin) -> None:
         time.sleep(sleep_for)
 
 
+def use_safe_output() -> None:
+    # On Windows, output sent to a file or a pipe uses the system code page,
+    # which can't encode the emoji in the messages and would crash the
+    # program. Write UTF-8 there instead.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
     if not VERIFY_TLS:
         print("⚠️ TLS certificate validation is OFF (compatibility mode).")
@@ -130,6 +139,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    use_safe_output()
     try:
         main()
     except KeyboardInterrupt:
