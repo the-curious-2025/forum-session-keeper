@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import random
 import getpass
@@ -11,6 +12,7 @@ TIMEZONE = "Asia/Jerusalem"
 SECOND_FACTOR_METHOD = "1"
 REQUEST_TIMEOUT = 20
 JITTER_SECONDS = 5
+RELOGIN_AFTER_FAILURES = 3
 VERIFY_TLS = os.getenv("FORUM_VERIFY_TLS", "0") == "1"
 
 if not VERIFY_TLS:
@@ -85,17 +87,30 @@ def login(session: requests.Session, username: str, password: str, csrf_token: s
     print(f"✅ Logged in as {user_name}!")
 
 
-def keep_alive(session: requests.Session) -> None:
+def keep_alive(session: requests.Session, relogin) -> None:
     print("👻 Session keeper active. Press CTRL+C to stop.")
+    failures = 0
 
     while True:
-        session.get(
-            FORUM_URL,
-            verify=VERIFY_TLS,
-            timeout=REQUEST_TIMEOUT,
-        ).raise_for_status()
+        try:
+            session.get(
+                FORUM_URL,
+                verify=VERIFY_TLS,
+                timeout=REQUEST_TIMEOUT,
+            ).raise_for_status()
+            failures = 0
+            print(f"[{time.strftime('%H:%M:%S')}] Ping sent ✓")
+        except requests.RequestException as exc:
+            # a dropped connection or a busy server shouldn't end the session:
+            # try again next round, and sign in again if it keeps failing
+            failures += 1
+            print(f"[{time.strftime('%H:%M:%S')}] Ping failed ({failures} in a row): {exc}")
+            if failures % RELOGIN_AFTER_FAILURES == 0:
+                try:
+                    relogin()
+                except (requests.RequestException, RuntimeError, ValueError) as login_exc:
+                    print(f"   Signing in again didn't work yet: {login_exc}")
 
-        print(f"[{time.strftime('%H:%M:%S')}] Ping sent ✓")
         sleep_for = max(1, INTERVAL + random.randint(-JITTER_SECONDS, JITTER_SECONDS))
         time.sleep(sleep_for)
 
@@ -107,9 +122,11 @@ def main() -> None:
 
     username, password = get_credentials()
     session = build_session()
-    csrf_token = get_csrf_token(session)
-    login(session, username, password, csrf_token)
-    keep_alive(session)
+    def sign_in() -> None:
+        login(session, username, password, get_csrf_token(session))
+
+    sign_in()
+    keep_alive(session, sign_in)
 
 
 if __name__ == "__main__":
@@ -119,3 +136,4 @@ if __name__ == "__main__":
         print("\n🛑 Session keeper stopped")
     except Exception as exc:
         print(f"❌ Error: {exc}")
+        sys.exit(1)
