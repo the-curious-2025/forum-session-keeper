@@ -20,6 +20,7 @@ This project demonstrates how a small script can maintain login state by reusing
 - Session-based login flow
 - Stable request headers for compatibility
 - Keep-alive loop with random jitter
+- Rides out network errors, and signs in again after three failed pings in a row
 - Optional strict TLS verification
 - Credentials via environment variables or prompt (no hardcoded secrets)
 
